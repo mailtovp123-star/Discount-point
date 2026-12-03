@@ -1,0 +1,6 @@
+{
+  "name": "Discount Point Orders",
+  "description": "Quick fresh meat and unit order maker with promo codes and order management.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

@@ -1,0 +1,265 @@
+{
+  "entities": {
+    "UserPrivateProfile": {
+      "title": "UserPrivateProfile",
+      "description": "Private authenticated user profile storing contact and village selection details.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "name": { "type": "string", "maxLength": 100 },
+        "phone": { "type": "string", "maxLength": 20 },
+        "address": { "type": "string", "maxLength": 300 },
+        "state": { "type": "string", "maxLength": 100 },
+        "district": { "type": "string", "maxLength": 100 },
+        "mandal": { "type": "string", "maxLength": 100 },
+        "village": { "type": "string", "maxLength": 100 },
+        "email": { "type": "string", "maxLength": 200 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "name", "phone", "address", "state", "district", "mandal", "village", "createdAt", "updatedAt"]
+    },
+    "AppLocationsConfig": {
+      "title": "AppLocationsConfig",
+      "description": "Admin-managed list of activated and custom village location keys.",
+      "type": "object",
+      "properties": {
+        "activatedKeys": { "type": "array" },
+        "customKeys": { "type": "array" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["activatedKeys", "createdAt", "updatedAt"]
+    },
+    "SupplyItem": {
+      "title": "SupplyItem",
+      "description": "Admin-configured marketplace supply item.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "name": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "unitLabel": { "type": "string", "minLength": 1, "maxLength": 40 },
+        "unitShort": { "type": "string", "minLength": 1, "maxLength": 20 },
+        "unitType": { "type": "string", "minLength": 1, "maxLength": 40 },
+        "defaultPrice": { "type": "number" },
+        "defaultStep": { "type": "number" },
+        "isActive": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "name", "unitLabel", "unitShort", "unitType", "defaultPrice", "defaultStep", "isActive", "createdAt", "updatedAt"]
+    },
+    "SupplierRequest": {
+      "title": "SupplierRequest",
+      "description": "Customer request submitted to Admin to become a supplier.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "ownerUid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "ownerEmail": { "type": "string", "maxLength": 200 },
+        "supplierName": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "contactNumber": { "type": "string", "minLength": 1, "maxLength": 20 },
+        "supplyItemId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "supplyItemName": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "locationKey": { "type": "string", "minLength": 1, "maxLength": 200 },
+        "village": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "mandal": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "district": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "state": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "address": { "type": "string", "maxLength": 300 },
+        "gpsLocation": { "type": "string", "maxLength": 200 },
+        "submittedAt": { "type": "string", "minLength": 1, "maxLength": 60 },
+        "status": { "type": "string", "enum": ["Pending", "Accepted", "Rejected", "Cancelled"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "id", "ownerUid", "supplierName", "contactNumber", "supplyItemId", "supplyItemName",
+        "locationKey", "village", "mandal", "district", "state", "address", "gpsLocation",
+        "submittedAt", "status", "createdAt", "updatedAt"
+      ]
+    },
+    "Supplier": {
+      "title": "Supplier",
+      "description": "Approved supplier storefront linked to the requesting user's Google account UID.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "ownerUid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "requestId": { "type": "string", "maxLength": 128 },
+        "name": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "phone": { "type": "string", "maxLength": 20 },
+        "materialId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "materialName": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "price": { "type": "number" },
+        "unitType": { "type": "string", "minLength": 1, "maxLength": 40 },
+        "unitLabel": { "type": "string", "minLength": 1, "maxLength": 40 },
+        "unitShort": { "type": "string", "minLength": 1, "maxLength": 20 },
+        "step": { "type": "number" },
+        "locationKey": { "type": "string", "minLength": 1, "maxLength": 200 },
+        "village": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "mandal": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "district": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "state": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "address": { "type": "string", "maxLength": 300 },
+        "gpsLocation": { "type": "string", "maxLength": 200 },
+        "isActive": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "id", "ownerUid", "name", "phone", "materialId", "materialName", "price",
+        "unitType", "unitLabel", "unitShort", "step", "locationKey", "village",
+        "mandal", "district", "state", "address", "gpsLocation", "isActive",
+        "createdAt", "updatedAt"
+      ]
+    },
+    "SupplierItemConfig": {
+      "title": "SupplierItemConfig",
+      "description": "Item configuration managed by a supplier for an individual item.",
+      "type": "object",
+      "properties": {
+        "supplierId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "itemId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "itemName": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "price": { "type": "number" },
+        "unitType": { "type": "string", "minLength": 1, "maxLength": 40 },
+        "unitLabel": { "type": "string", "minLength": 1, "maxLength": 40 },
+        "unitShort": { "type": "string", "minLength": 1, "maxLength": 20 },
+        "step": { "type": "number" },
+        "isActive": { "type": "boolean" },
+        "scheduleMode": { "type": "string", "enum": ["always", "date-range", "daily"] },
+        "fromDateTime": { "type": "string", "maxLength": 40 },
+        "endDateTime": { "type": "string", "maxLength": 40 },
+        "dailyFromTime": { "type": "string", "maxLength": 20 },
+        "dailyEndTime": { "type": "string", "maxLength": 20 },
+        "deliveryEnabled": { "type": "boolean" },
+        "deliveryShowTime": { "type": "boolean" },
+        "deliveryMode": { "type": "string", "enum": ["single", "date-range", "daily"] },
+        "deliveryDateTime": { "type": "string", "maxLength": 40 },
+        "deliveryFromDateTime": { "type": "string", "maxLength": 40 },
+        "deliveryEndDateTime": { "type": "string", "maxLength": 40 },
+        "deliveryDailyFromTime": { "type": "string", "maxLength": 20 },
+        "deliveryDailyEndTime": { "type": "string", "maxLength": 20 },
+        "stockLimit": { "type": "number" },
+        "stockResetQty": { "type": "number" },
+        "bookedQty": { "type": "number" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "supplierId", "itemId", "itemName", "price", "unitType", "unitLabel",
+        "unitShort", "step", "isActive", "bookedQty", "createdAt", "updatedAt"
+      ]
+    },
+    "OrderItem": {
+      "title": "OrderItem",
+      "description": "Customer order routed to an approved supplier.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "orderNumber": { "type": "string", "minLength": 1, "maxLength": 40 },
+        "customerUid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "supplierId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "supplierOwnerUid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "subjectId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "subjectName": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "unitLabel": { "type": "string", "minLength": 1, "maxLength": 40 },
+        "unitShort": { "type": "string", "minLength": 1, "maxLength": 20 },
+        "unitPrice": { "type": "number" },
+        "quantity": { "type": "number" },
+        "subtotal": { "type": "number" },
+        "discount": { "type": "number" },
+        "totalAmount": { "type": "number" },
+        "orderLocation": { "type": "string", "minLength": 1, "maxLength": 200 },
+        "customerName": { "type": "string", "maxLength": 100 },
+        "customerPhone": { "type": "string", "maxLength": 20 },
+        "customerAddress": { "type": "string", "maxLength": 300 },
+        "secretKey": { "type": "string", "maxLength": 16 },
+        "supplierName": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "supplierPhone": { "type": "string", "maxLength": 20 },
+        "supplierAddress": { "type": "string", "maxLength": 300 },
+        "supplierVillage": { "type": "string", "maxLength": 200 },
+        "supplierGps": { "type": "string", "maxLength": 200 },
+        "placedAt": { "type": "string", "minLength": 1, "maxLength": 60 },
+        "deliveryDateTimeText": { "type": "string", "maxLength": 160 },
+        "status": { "type": "string", "enum": ["Active", "Accepted", "Ready", "Delivered", "Cancelled"] },
+        "cancelledFrom": { "type": "string", "enum": ["Active", "Accepted", "Ready"] },
+        "hiddenForCustomer": { "type": "boolean" },
+        "hiddenForSupplier": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "id", "orderNumber", "customerUid", "supplierId", "supplierOwnerUid",
+        "subjectId", "subjectName", "unitLabel", "unitShort", "unitPrice", "quantity",
+        "subtotal", "discount", "totalAmount", "orderLocation", "supplierName",
+        "supplierPhone", "supplierAddress", "supplierVillage", "placedAt", "status",
+        "createdAt", "updatedAt"
+      ]
+    },
+    "AdminPost": {
+      "title": "AdminPost",
+      "description": "Update, announcement, or home post targeted to selected locations.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "postType": { "type": "string", "enum": ["update", "announcement", "home"] },
+        "title": { "type": "string", "maxLength": 150 },
+        "textContent": { "type": "string", "maxLength": 3000 },
+        "imageUrl": { "type": "string", "maxLength": 350000 },
+        "imageFit": { "type": "string", "enum": ["cover", "contain"] },
+        "imageAspect": { "type": "string", "enum": ["auto", "16:9", "4:3", "1:1"] },
+        "imagePosition": { "type": "string", "enum": ["center", "top", "bottom", "left", "right"] },
+        "imageZoom": { "type": "number" },
+        "isActive": { "type": "boolean" },
+        "allLocations": { "type": "boolean" },
+        "targetLocationKeys": { "type": "array" },
+        "createdAtLabel": { "type": "string", "maxLength": 60 },
+        "createdByUid": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "supplierId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "authorName": { "type": "string", "maxLength": 100 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "id", "postType", "title", "isActive", "allLocations", "targetLocationKeys",
+        "createdAtLabel", "createdAt", "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}/private/profile": {
+      "schema": { "$ref": "#/entities/UserPrivateProfile" },
+      "description": "Owner-isolated private user profile document."
+    },
+    "/appConfig/locations": {
+      "schema": { "$ref": "#/entities/AppLocationsConfig" },
+      "description": "Admin-activated location keys readable by verified signed-in users."
+    },
+    "/supplyItems/{itemId}": {
+      "schema": { "$ref": "#/entities/SupplyItem" },
+      "description": "Admin-managed marketplace supply item definitions."
+    },
+    "/supplierRequests/{requestId}": {
+      "schema": { "$ref": "#/entities/SupplierRequest" },
+      "description": "Customer supplier requests visible to owner and admin."
+    },
+    "/suppliers/{supplierId}": {
+      "schema": { "$ref": "#/entities/Supplier" },
+      "description": "Approved suppliers managed by their Google UID owner and admin."
+    },
+    "/suppliers/{supplierId}/items/{itemId}": {
+      "schema": { "$ref": "#/entities/SupplierItemConfig" },
+      "description": "Per-supplier item pricing, schedule, delivery slot, and stock counter."
+    },
+    "/orders/{orderId}": {
+      "schema": { "$ref": "#/entities/OrderItem" },
+      "description": "Orders visible only to customerUid, supplierOwnerUid, and admin."
+    },
+    "/adminPosts/{postId}": {
+      "schema": { "$ref": "#/entities/AdminPost" },
+      "description": "Admin update, announcement, and home posts readable by verified users when active."
+    }
+  }
+}

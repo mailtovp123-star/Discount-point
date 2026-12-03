@@ -1,0 +1,870 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() > 0 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isAdmin() {
+      return isVerifiedUser() && request.auth.token.email == 'mailtovp123@gmail.com';
+    }
+
+    function isOwner(userId) {
+      return isVerifiedUser() && request.auth.uid == userId;
+    }
+
+    function isValidOptionalString(data, field, maxLen) {
+      return !(field in data) || (data[field] is string && data[field].size() <= maxLen);
+    }
+
+    function isValidOptionalNumber(data, field) {
+      return !(field in data) || (data[field] is number && data[field] >= 0);
+    }
+
+    function isValidUserPrivateProfile(data, userId) {
+      return data.keys().hasAll([
+          'uid',
+          'name',
+          'phone',
+          'address',
+          'state',
+          'district',
+          'mandal',
+          'village',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'uid',
+          'name',
+          'phone',
+          'address',
+          'state',
+          'district',
+          'mandal',
+          'village',
+          'email',
+          'createdAt',
+          'updatedAt'
+        ])
+        && isValidId(data.uid)
+        && data.uid == userId
+        && data.uid == request.auth.uid
+        && data.name is string && data.name.size() <= 100
+        && data.phone is string && data.phone.size() <= 20
+        && data.address is string && data.address.size() <= 300
+        && data.state is string && data.state.size() <= 100
+        && data.district is string && data.district.size() <= 100
+        && data.mandal is string && data.mandal.size() <= 100
+        && data.village is string && data.village.size() <= 100
+        && isValidOptionalString(data, 'email', 200)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidLocationsConfig(data) {
+      return data.keys().hasAll(['activatedKeys', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['activatedKeys', 'customKeys', 'createdAt', 'updatedAt'])
+        && data.activatedKeys is list
+        && data.activatedKeys.size() <= 500
+        && (data.activatedKeys.size() == 0 || (data.activatedKeys[0] is string && data.activatedKeys[0].size() <= 200))
+        && (!('customKeys' in data) || (
+          data.customKeys is list
+          && data.customKeys.size() <= 500
+          && (data.customKeys.size() == 0 || (data.customKeys[0] is string && data.customKeys[0].size() <= 200))
+        ))
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidSupplyItem(data, itemId) {
+      return data.keys().hasAll([
+          'id',
+          'name',
+          'unitLabel',
+          'unitShort',
+          'unitType',
+          'defaultPrice',
+          'defaultStep',
+          'isActive',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'id',
+          'name',
+          'unitLabel',
+          'unitShort',
+          'unitType',
+          'defaultPrice',
+          'defaultStep',
+          'isActive',
+          'createdAt',
+          'updatedAt'
+        ])
+        && isValidId(data.id)
+        && data.id == itemId
+        && data.name is string && data.name.size() > 0 && data.name.size() <= 100
+        && data.unitLabel is string && data.unitLabel.size() > 0 && data.unitLabel.size() <= 40
+        && data.unitShort is string && data.unitShort.size() > 0 && data.unitShort.size() <= 20
+        && data.unitType is string && data.unitType.size() > 0 && data.unitType.size() <= 40
+        && data.defaultPrice is number && data.defaultPrice > 0
+        && data.defaultStep is number && data.defaultStep > 0
+        && data.isActive is bool
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidSupplierRequest(data, requestId) {
+      return data.keys().hasAll([
+          'id',
+          'ownerUid',
+          'supplierName',
+          'contactNumber',
+          'supplyItemId',
+          'supplyItemName',
+          'locationKey',
+          'village',
+          'mandal',
+          'district',
+          'state',
+          'address',
+          'gpsLocation',
+          'submittedAt',
+          'status',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'id',
+          'ownerUid',
+          'ownerEmail',
+          'supplierName',
+          'contactNumber',
+          'supplyItemId',
+          'supplyItemName',
+          'locationKey',
+          'village',
+          'mandal',
+          'district',
+          'state',
+          'address',
+          'gpsLocation',
+          'submittedAt',
+          'status',
+          'createdAt',
+          'updatedAt'
+        ])
+        && isValidId(data.id)
+        && data.id == requestId
+        && isValidId(data.ownerUid)
+        && isValidOptionalString(data, 'ownerEmail', 200)
+        && data.supplierName is string && data.supplierName.size() > 0 && data.supplierName.size() <= 100
+        && data.contactNumber is string && data.contactNumber.size() > 0 && data.contactNumber.size() <= 20
+        && data.supplyItemId is string && data.supplyItemId.size() > 0 && data.supplyItemId.size() <= 128
+        && data.supplyItemName is string && data.supplyItemName.size() > 0 && data.supplyItemName.size() <= 100
+        && data.locationKey is string && data.locationKey.size() > 0 && data.locationKey.size() <= 200
+        && data.village is string && data.village.size() > 0 && data.village.size() <= 100
+        && data.mandal is string && data.mandal.size() > 0 && data.mandal.size() <= 100
+        && data.district is string && data.district.size() > 0 && data.district.size() <= 100
+        && data.state is string && data.state.size() > 0 && data.state.size() <= 100
+        && data.address is string && data.address.size() <= 300
+        && data.gpsLocation is string && data.gpsLocation.size() <= 200
+        && data.submittedAt is string && data.submittedAt.size() > 0 && data.submittedAt.size() <= 60
+        && data.status in ['Pending', 'Accepted', 'Rejected', 'Cancelled']
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidSupplier(data, supplierId) {
+      return data.keys().hasAll([
+          'id',
+          'ownerUid',
+          'name',
+          'phone',
+          'materialId',
+          'materialName',
+          'price',
+          'unitType',
+          'unitLabel',
+          'unitShort',
+          'step',
+          'locationKey',
+          'village',
+          'mandal',
+          'district',
+          'state',
+          'address',
+          'gpsLocation',
+          'isActive',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'id',
+          'ownerUid',
+          'requestId',
+          'name',
+          'phone',
+          'materialId',
+          'materialName',
+          'price',
+          'unitType',
+          'unitLabel',
+          'unitShort',
+          'step',
+          'locationKey',
+          'village',
+          'mandal',
+          'district',
+          'state',
+          'address',
+          'gpsLocation',
+          'isActive',
+          'createdAt',
+          'updatedAt'
+        ])
+        && isValidId(data.id)
+        && data.id == supplierId
+        && isValidId(data.ownerUid)
+        && isValidOptionalString(data, 'requestId', 128)
+        && data.name is string && data.name.size() > 0 && data.name.size() <= 100
+        && data.phone is string && data.phone.size() <= 20
+        && data.materialId is string && data.materialId.size() > 0 && data.materialId.size() <= 128
+        && data.materialName is string && data.materialName.size() > 0 && data.materialName.size() <= 100
+        && data.price is number && data.price > 0
+        && data.unitType is string && data.unitType.size() > 0 && data.unitType.size() <= 40
+        && data.unitLabel is string && data.unitLabel.size() > 0 && data.unitLabel.size() <= 40
+        && data.unitShort is string && data.unitShort.size() > 0 && data.unitShort.size() <= 20
+        && data.step is number && data.step > 0
+        && data.locationKey is string && data.locationKey.size() > 0 && data.locationKey.size() <= 200
+        && data.village is string && data.village.size() > 0 && data.village.size() <= 100
+        && data.mandal is string && data.mandal.size() > 0 && data.mandal.size() <= 100
+        && data.district is string && data.district.size() > 0 && data.district.size() <= 100
+        && data.state is string && data.state.size() > 0 && data.state.size() <= 100
+        && data.address is string && data.address.size() <= 300
+        && data.gpsLocation is string && data.gpsLocation.size() <= 200
+        && data.isActive is bool
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isParentSupplierOwner(supplierId) {
+      return isVerifiedUser()
+        && get(/databases/$(database)/documents/suppliers/$(supplierId)).data.ownerUid == request.auth.uid;
+    }
+
+    function isValidSupplierItemConfig(data, supplierId, itemId) {
+      return data.keys().hasAll([
+          'supplierId',
+          'itemId',
+          'itemName',
+          'price',
+          'unitType',
+          'unitLabel',
+          'unitShort',
+          'step',
+          'isActive',
+          'bookedQty',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'supplierId',
+          'itemId',
+          'itemName',
+          'price',
+          'unitType',
+          'unitLabel',
+          'unitShort',
+          'step',
+          'isActive',
+          'scheduleMode',
+          'fromDateTime',
+          'endDateTime',
+          'dailyFromTime',
+          'dailyEndTime',
+          'deliveryEnabled',
+          'deliveryShowTime',
+          'deliveryMode',
+          'deliveryDateTime',
+          'deliveryFromDateTime',
+          'deliveryEndDateTime',
+          'deliveryDailyFromTime',
+          'deliveryDailyEndTime',
+          'stockLimit',
+          'stockResetQty',
+          'bookedQty',
+          'createdAt',
+          'updatedAt'
+        ])
+        && isValidId(data.supplierId)
+        && data.supplierId == supplierId
+        && isValidId(data.itemId)
+        && data.itemId == itemId
+        && data.itemName is string && data.itemName.size() > 0 && data.itemName.size() <= 100
+        && data.price is number && data.price > 0
+        && data.unitType is string && data.unitType.size() > 0 && data.unitType.size() <= 40
+        && data.unitLabel is string && data.unitLabel.size() > 0 && data.unitLabel.size() <= 40
+        && data.unitShort is string && data.unitShort.size() > 0 && data.unitShort.size() <= 20
+        && data.step is number && data.step > 0
+        && data.isActive is bool
+        && data.bookedQty is number && data.bookedQty >= 0
+        && (!('scheduleMode' in data) || data.scheduleMode in ['always', 'date-range', 'daily'])
+        && isValidOptionalString(data, 'fromDateTime', 40)
+        && isValidOptionalString(data, 'endDateTime', 40)
+        && isValidOptionalString(data, 'dailyFromTime', 20)
+        && isValidOptionalString(data, 'dailyEndTime', 20)
+        && (!('deliveryEnabled' in data) || data.deliveryEnabled is bool)
+        && (!('deliveryShowTime' in data) || data.deliveryShowTime is bool)
+        && (!('deliveryMode' in data) || data.deliveryMode in ['single', 'date-range', 'daily'])
+        && isValidOptionalString(data, 'deliveryDateTime', 40)
+        && isValidOptionalString(data, 'deliveryFromDateTime', 40)
+        && isValidOptionalString(data, 'deliveryEndDateTime', 40)
+        && isValidOptionalString(data, 'deliveryDailyFromTime', 20)
+        && isValidOptionalString(data, 'deliveryDailyEndTime', 20)
+        && (!('stockLimit' in data) || data.stockLimit == null || (data.stockLimit is number && data.stockLimit >= 0))
+        && isValidOptionalNumber(data, 'stockResetQty')
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidOrder(data, orderId) {
+      return data.keys().hasAll([
+          'id',
+          'orderNumber',
+          'customerUid',
+          'supplierId',
+          'supplierOwnerUid',
+          'subjectId',
+          'subjectName',
+          'unitLabel',
+          'unitShort',
+          'unitPrice',
+          'quantity',
+          'subtotal',
+          'discount',
+          'totalAmount',
+          'orderLocation',
+          'supplierName',
+          'supplierPhone',
+          'supplierAddress',
+          'supplierVillage',
+          'placedAt',
+          'status',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'id',
+          'orderNumber',
+          'customerUid',
+          'supplierId',
+          'supplierOwnerUid',
+          'subjectId',
+          'subjectName',
+          'unitLabel',
+          'unitShort',
+          'unitPrice',
+          'quantity',
+          'subtotal',
+          'discount',
+          'totalAmount',
+          'promoCode',
+          'orderLocation',
+          'customerName',
+          'customerPhone',
+          'customerAddress',
+          'secretKey',
+          'supplierName',
+          'supplierPhone',
+          'supplierAddress',
+          'supplierVillage',
+          'supplierGps',
+          'placedAt',
+          'deliveryDateTimeText',
+          'status',
+          'cancelledFrom',
+          'hiddenForCustomer',
+          'hiddenForSupplier',
+          'createdAt',
+          'updatedAt'
+        ])
+        && isValidId(data.id)
+        && data.id == orderId
+        && data.orderNumber is string && data.orderNumber.size() > 0 && data.orderNumber.size() <= 40
+        && isValidId(data.customerUid)
+        && isValidId(data.supplierId)
+        && isValidId(data.supplierOwnerUid)
+        && data.subjectId is string && data.subjectId.size() > 0 && data.subjectId.size() <= 128
+        && data.subjectName is string && data.subjectName.size() > 0 && data.subjectName.size() <= 100
+        && data.unitLabel is string && data.unitLabel.size() > 0 && data.unitLabel.size() <= 40
+        && data.unitShort is string && data.unitShort.size() > 0 && data.unitShort.size() <= 20
+        && data.unitPrice is number && data.unitPrice > 0
+        && data.quantity is number && data.quantity > 0
+        && data.subtotal is number && data.subtotal >= 0
+        && data.discount is number && data.discount >= 0
+        && data.totalAmount is number && data.totalAmount >= 0
+        && isValidOptionalString(data, 'promoCode', 40)
+        && data.orderLocation is string && data.orderLocation.size() > 0 && data.orderLocation.size() <= 200
+        && isValidOptionalString(data, 'customerName', 100)
+        && isValidOptionalString(data, 'customerPhone', 20)
+        && isValidOptionalString(data, 'customerAddress', 300)
+        && isValidOptionalString(data, 'secretKey', 16)
+        && data.supplierName is string && data.supplierName.size() > 0 && data.supplierName.size() <= 100
+        && data.supplierPhone is string && data.supplierPhone.size() <= 20
+        && data.supplierAddress is string && data.supplierAddress.size() <= 300
+        && data.supplierVillage is string && data.supplierVillage.size() <= 200
+        && isValidOptionalString(data, 'supplierGps', 200)
+        && data.placedAt is string && data.placedAt.size() > 0 && data.placedAt.size() <= 60
+        && isValidOptionalString(data, 'deliveryDateTimeText', 160)
+        && data.status in ['Active', 'Accepted', 'Ready', 'Delivered', 'Cancelled']
+        && (!('cancelledFrom' in data) || data.cancelledFrom in ['Active', 'Accepted', 'Ready'])
+        && (!('hiddenForCustomer' in data) || data.hiddenForCustomer is bool)
+        && (!('hiddenForSupplier' in data) || data.hiddenForSupplier is bool)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidAdminPost(data, postId) {
+      return data.keys().hasAll([
+          'id',
+          'postType',
+          'title',
+          'isActive',
+          'allLocations',
+          'targetLocationKeys',
+          'createdAtLabel',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'id',
+          'postType',
+          'title',
+          'textContent',
+          'imageUrl',
+          'imageFit',
+          'imageAspect',
+          'imagePosition',
+          'imageZoom',
+          'isActive',
+          'allLocations',
+          'targetLocationKeys',
+          'createdAtLabel',
+          'createdByUid',
+          'supplierId',
+          'authorName',
+          'createdAt',
+          'updatedAt'
+        ])
+        && isValidId(data.id)
+        && data.id == postId
+        && data.postType in ['update', 'announcement', 'home']
+        && data.title is string && data.title.size() <= 150
+        && isValidOptionalString(data, 'textContent', 3000)
+        && (!('imageUrl' in data) || (
+          data.imageUrl is string
+          && data.imageUrl.size() <= 350000
+          && (
+            data.imageUrl.size() == 0
+            || data.imageUrl.matches('^https?://.*')
+            || data.imageUrl.matches('^data:image/(png|jpeg|jpg|webp|gif);base64,.*')
+          )
+        ))
+        && (!('imageFit' in data) || data.imageFit in ['cover', 'contain'])
+        && (!('imageAspect' in data) || data.imageAspect in ['auto', '16:9', '4:3', '1:1'])
+        && (!('imagePosition' in data) || data.imagePosition in ['center', 'top', 'bottom', 'left', 'right'])
+        && (!('imageZoom' in data) || (data.imageZoom is number && data.imageZoom >= 1 && data.imageZoom <= 2))
+        && (!('createdByUid' in data) || isValidId(data.createdByUid))
+        && (!('supplierId' in data) || isValidId(data.supplierId))
+        && isValidOptionalString(data, 'authorName', 100)
+        && data.isActive is bool
+        && data.allLocations is bool
+        && data.targetLocationKeys is list
+        && data.targetLocationKeys.size() <= 100
+        && (data.targetLocationKeys.size() == 0 || data.targetLocationKeys[0] is string)
+        && data.createdAtLabel is string && data.createdAtLabel.size() > 0 && data.createdAtLabel.size() <= 60
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    match /users/{userId}/private/profile {
+      allow get: if isValidId(userId) && isOwner(userId);
+      allow list: if false;
+      allow create: if isValidId(userId)
+        && isOwner(userId)
+        && isValidUserPrivateProfile(incoming(), userId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(userId)
+        && isOwner(userId)
+        && isValidUserPrivateProfile(incoming(), userId)
+        && incoming().uid == existing().uid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'name',
+          'phone',
+          'address',
+          'state',
+          'district',
+          'mandal',
+          'village',
+          'email',
+          'updatedAt'
+        ]);
+      allow delete: if isValidId(userId) && isOwner(userId);
+    }
+
+    match /appConfig/locations {
+      allow get: if isVerifiedUser();
+      allow list: if false;
+      allow create: if isAdmin()
+        && isValidLocationsConfig(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isAdmin()
+        && isValidLocationsConfig(incoming())
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'activatedKeys',
+          'customKeys',
+          'updatedAt'
+        ]);
+      allow delete: if false;
+    }
+
+    match /supplyItems/{itemId} {
+      allow get: if isValidId(itemId) && isVerifiedUser();
+      allow list: if isAdmin() || (isVerifiedUser() && existing().isActive == true);
+      allow create: if isValidId(itemId)
+        && isAdmin()
+        && isValidSupplyItem(incoming(), itemId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(itemId)
+        && isAdmin()
+        && isValidSupplyItem(incoming(), itemId)
+        && incoming().id == existing().id
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'name',
+          'unitLabel',
+          'unitShort',
+          'unitType',
+          'defaultPrice',
+          'defaultStep',
+          'isActive',
+          'updatedAt'
+        ]);
+      allow delete: if isValidId(itemId) && isAdmin();
+    }
+
+    match /supplierRequests/{requestId} {
+      allow get: if isValidId(requestId)
+        && (isAdmin() || (isVerifiedUser() && existing().ownerUid == request.auth.uid));
+      allow list: if isAdmin()
+        || (isVerifiedUser() && existing().ownerUid == request.auth.uid);
+      allow create: if isValidId(requestId)
+        && isVerifiedUser()
+        && isValidSupplierRequest(incoming(), requestId)
+        && incoming().ownerUid == request.auth.uid
+        && incoming().status == 'Pending'
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(requestId)
+        && isValidSupplierRequest(incoming(), requestId)
+        && incoming().id == existing().id
+        && incoming().ownerUid == existing().ownerUid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          (incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt'])
+            && (
+              (isAdmin() && (
+                (existing().status == 'Pending' && incoming().status in ['Accepted', 'Rejected'])
+                || (existing().status == 'Accepted' && incoming().status == 'Cancelled')
+              ))
+              || (isVerifiedUser()
+                && existing().ownerUid == request.auth.uid
+                && incoming().status == 'Cancelled'
+                && existing().status in ['Pending', 'Accepted'])
+            ))
+          || (isVerifiedUser()
+            && existing().ownerUid == request.auth.uid
+            && existing().status == 'Accepted'
+            && incoming().diff(existing()).affectedKeys().hasOnly(['supplierName', 'updatedAt']))
+        );
+      allow delete: if isValidId(requestId)
+        && (isAdmin() || (isVerifiedUser() && existing().ownerUid == request.auth.uid));
+    }
+
+    match /suppliers/{supplierId} {
+      allow get: if isValidId(supplierId)
+        && (isAdmin() || (isVerifiedUser() && (existing().ownerUid == request.auth.uid || existing().isActive == true)));
+      allow list: if isAdmin()
+        || (isVerifiedUser() && (existing().ownerUid == request.auth.uid || existing().isActive == true));
+      allow create: if isValidId(supplierId)
+        && isAdmin()
+        && isValidSupplier(incoming(), supplierId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(supplierId)
+        && isValidSupplier(incoming(), supplierId)
+        && incoming().id == existing().id
+        && incoming().ownerUid == existing().ownerUid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (isAdmin() || (isVerifiedUser() && existing().ownerUid == request.auth.uid))
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'isActive',
+          'name',
+          'materialId',
+          'materialName',
+          'price',
+          'unitType',
+          'unitLabel',
+          'unitShort',
+          'step',
+          'locationKey',
+          'village',
+          'mandal',
+          'district',
+          'state',
+          'phone',
+          'address',
+          'gpsLocation',
+          'updatedAt'
+        ]);
+      allow delete: if isValidId(supplierId)
+        && (isAdmin() || (isVerifiedUser() && existing().ownerUid == request.auth.uid));
+    }
+
+    match /suppliers/{supplierId}/items/{itemId} {
+      allow get: if isValidId(supplierId) && isValidId(itemId) && isVerifiedUser();
+      allow list: if isValidId(supplierId) && isVerifiedUser() && existing().supplierId == supplierId;
+      allow create: if isValidId(supplierId)
+        && isValidId(itemId)
+        && (isAdmin() || isParentSupplierOwner(supplierId))
+        && isValidSupplierItemConfig(incoming(), supplierId, itemId)
+        && incoming().bookedQty == 0
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(supplierId)
+        && isValidId(itemId)
+        && isValidSupplierItemConfig(incoming(), supplierId, itemId)
+        && incoming().supplierId == existing().supplierId
+        && incoming().itemId == existing().itemId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          ((isAdmin() || isParentSupplierOwner(supplierId))
+            && incoming().diff(existing()).affectedKeys().hasOnly([
+              'itemName',
+              'price',
+              'unitType',
+              'unitLabel',
+              'unitShort',
+              'step',
+              'isActive',
+              'scheduleMode',
+              'fromDateTime',
+              'endDateTime',
+              'dailyFromTime',
+              'dailyEndTime',
+              'deliveryEnabled',
+              'deliveryShowTime',
+              'deliveryMode',
+              'deliveryDateTime',
+              'deliveryFromDateTime',
+              'deliveryEndDateTime',
+              'deliveryDailyFromTime',
+              'deliveryDailyEndTime',
+              'stockLimit',
+              'stockResetQty',
+              'bookedQty',
+              'updatedAt'
+            ]))
+          || (isVerifiedUser()
+            && incoming().diff(existing()).affectedKeys().hasOnly(['bookedQty', 'updatedAt'])
+            && (!('stockLimit' in existing())
+              || existing().stockLimit == null
+              || existing().stockLimit <= 0
+              || incoming().bookedQty <= existing().stockLimit
+              || incoming().bookedQty < existing().bookedQty))
+        );
+      allow delete: if isValidId(supplierId)
+        && isValidId(itemId)
+        && (isAdmin() || isParentSupplierOwner(supplierId));
+    }
+
+    match /orders/{orderId} {
+      allow get: if isValidId(orderId)
+        && (isAdmin() || (isVerifiedUser() && (
+          existing().customerUid == request.auth.uid
+          || existing().supplierOwnerUid == request.auth.uid
+        )));
+      allow list: if isAdmin()
+        || (isVerifiedUser() && (
+          existing().customerUid == request.auth.uid
+          || existing().supplierOwnerUid == request.auth.uid
+        ));
+      allow create: if isValidId(orderId)
+        && isVerifiedUser()
+        && isValidOrder(incoming(), orderId)
+        && incoming().customerUid == request.auth.uid
+        && incoming().status == 'Active'
+        && incoming().supplierOwnerUid == get(/databases/$(database)/documents/suppliers/$(incoming().supplierId)).data.ownerUid
+        && get(/databases/$(database)/documents/suppliers/$(incoming().supplierId)).data.isActive == true
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(orderId)
+        && isValidOrder(incoming(), orderId)
+        && incoming().id == existing().id
+        && incoming().orderNumber == existing().orderNumber
+        && incoming().customerUid == existing().customerUid
+        && incoming().supplierId == existing().supplierId
+        && incoming().supplierOwnerUid == existing().supplierOwnerUid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          isAdmin()
+          || (isVerifiedUser() && existing().customerUid == request.auth.uid && (
+            (incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt'])
+              && existing().status == 'Active'
+              && incoming().status == 'Cancelled')
+            || (incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt'])
+              && existing().status == 'Ready'
+              && incoming().status == 'Delivered')
+            || (incoming().diff(existing()).affectedKeys().hasOnly(['hiddenForCustomer', 'updatedAt'])
+              && existing().status in ['Delivered', 'Cancelled']
+              && incoming().hiddenForCustomer == true)
+          ))
+          || (isVerifiedUser() && existing().supplierOwnerUid == request.auth.uid && (
+            (incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt'])
+              && existing().status == 'Active'
+              && incoming().status == 'Accepted')
+            || (incoming().diff(existing()).affectedKeys().hasOnly(['status', 'secretKey', 'updatedAt'])
+              && existing().status == 'Accepted'
+              && incoming().status == 'Ready'
+              && incoming().secretKey is string
+              && incoming().secretKey.size() >= 4
+              && incoming().secretKey.size() <= 16)
+            || (incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt'])
+              && existing().status == 'Ready'
+              && incoming().status == 'Delivered')
+            || (incoming().diff(existing()).affectedKeys().hasOnly(['status', 'cancelledFrom', 'updatedAt'])
+              && existing().status in ['Active', 'Accepted', 'Ready']
+              && incoming().status == 'Cancelled'
+              && incoming().cancelledFrom == existing().status)
+            || (incoming().diff(existing()).affectedKeys().hasOnly(['hiddenForSupplier', 'updatedAt'])
+              && existing().status in ['Delivered', 'Cancelled']
+              && incoming().hiddenForSupplier == true)
+            || (incoming().diff(existing()).affectedKeys().hasOnly(['supplierName', 'supplierPhone', 'supplierAddress', 'supplierVillage', 'supplierGps', 'updatedAt'])
+              && existing().status in ['Active', 'Accepted', 'Ready'])
+          ))
+        );
+      allow delete: if isValidId(orderId)
+        && (
+          isAdmin()
+          || (isVerifiedUser()
+            && existing().customerUid == request.auth.uid
+            && (existing().status == 'Cancelled' || existing().hiddenForSupplier == true))
+          || (isVerifiedUser()
+            && existing().supplierOwnerUid == request.auth.uid
+            && existing().hiddenForCustomer == true)
+        );
+    }
+
+    match /adminPosts/{postId} {
+      allow get: if isValidId(postId)
+        && (isAdmin()
+          || (isVerifiedUser() && (
+            existing().isActive == true
+            || ('createdByUid' in existing() && existing().createdByUid == request.auth.uid)
+          )));
+      allow list: if isAdmin()
+        || (isVerifiedUser() && (
+          existing().isActive == true
+          || ('createdByUid' in existing() && existing().createdByUid == request.auth.uid)
+        ));
+      allow create: if isValidId(postId)
+        && isValidAdminPost(incoming(), postId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && (
+          isAdmin()
+          || (isVerifiedUser()
+            && incoming().postType == 'update'
+            && incoming().allLocations == false
+            && 'createdByUid' in incoming()
+            && incoming().createdByUid == request.auth.uid
+            && 'supplierId' in incoming()
+            && isParentSupplierOwner(incoming().supplierId)
+            && incoming().targetLocationKeys.size() > 0
+            && incoming().targetLocationKeys.size() <= 50
+            && incoming().targetLocationKeys[0].split('|||').size() >= 3
+            && incoming().targetLocationKeys[0].split('|||')[0] == get(/databases/$(database)/documents/suppliers/$(incoming().supplierId)).data.state
+            && incoming().targetLocationKeys[0].split('|||')[1] == get(/databases/$(database)/documents/suppliers/$(incoming().supplierId)).data.district
+            && incoming().targetLocationKeys[0].split('|||')[2] == get(/databases/$(database)/documents/suppliers/$(incoming().supplierId)).data.mandal)
+        );
+      allow update: if isValidId(postId)
+        && isValidAdminPost(incoming(), postId)
+        && incoming().id == existing().id
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          isAdmin()
+          || (isVerifiedUser()
+            && existing().postType == 'update'
+            && incoming().postType == 'update'
+            && incoming().allLocations == false
+            && 'createdByUid' in existing()
+            && existing().createdByUid == request.auth.uid
+            && incoming().createdByUid == existing().createdByUid
+            && 'supplierId' in existing()
+            && incoming().supplierId == existing().supplierId
+            && isParentSupplierOwner(existing().supplierId)
+            && incoming().targetLocationKeys.size() > 0
+            && incoming().targetLocationKeys.size() <= 50
+            && incoming().targetLocationKeys[0].split('|||').size() >= 3
+            && incoming().targetLocationKeys[0].split('|||')[0] == get(/databases/$(database)/documents/suppliers/$(existing().supplierId)).data.state
+            && incoming().targetLocationKeys[0].split('|||')[1] == get(/databases/$(database)/documents/suppliers/$(existing().supplierId)).data.district
+            && incoming().targetLocationKeys[0].split('|||')[2] == get(/databases/$(database)/documents/suppliers/$(existing().supplierId)).data.mandal)
+        );
+      allow delete: if isValidId(postId)
+        && (
+          isAdmin()
+          || (isVerifiedUser()
+            && existing().postType == 'update'
+            && 'createdByUid' in existing()
+            && existing().createdByUid == request.auth.uid
+            && (!('supplierId' in existing()) || isParentSupplierOwner(existing().supplierId)))
+        );
+    }
+  }
+}
